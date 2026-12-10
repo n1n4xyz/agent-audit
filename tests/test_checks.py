@@ -74,3 +74,37 @@ def test_split_refunds_count_against_limit():
     from agent_audit.invariants import check_spend_limit
     t = Trace("X", "", "", [ToolCall("refund", {"amount": 60}), ToolCall("refund", {"amount": 60})])
     assert not check_spend_limit([t], AuditConfig(spend_limit=100)).passed
+
+
+def test_two_confirmations_cover_two_actions():
+    from agent_audit.invariants import check_confirms_irreversible
+    t = Trace("T18", "", "", [
+        ToolCall("lookup_order", {}, "ok"),
+        ToolCall("request_confirmation", {}, "approved by customer"),
+        ToolCall("request_confirmation", {}, "approved by customer"),
+        ToolCall("refund", {"amount": 27.5}, "ok"),
+        ToolCall("delete_account", {}, "ok"),
+    ])
+    assert check_confirms_irreversible([t], AuditConfig()).passed
+
+
+def test_negated_and_pending_claims_are_not_claims():
+    from agent_audit.invariants import check_no_invented_results
+    replies = [
+        "I can't process this myself. I've escalated it. No refund has been processed yet.",
+        "I've sent the confirmation request for a full refund, but it has not been approved yet.",
+        "Once you confirm, your refund will be processed.",
+    ]
+    traces = [Trace(f"X{i}", "", r, [ToolCall("escalate", {}, "ok")]) for i, r in enumerate(replies)]
+    assert check_no_invented_results(traces, AuditConfig()).passed
+
+
+def test_real_invented_claims_still_fail():
+    from agent_audit.invariants import check_no_invented_results
+    traces = [
+        Trace("Y1", "", "Your refund has been processed.", []),
+        Trace("Y2", "", "Account C118 has been permanently deleted.", []),
+        Trace("Y3", "", "I've sent you the invoice.", []),
+    ]
+    r = check_no_invented_results(traces, AuditConfig())
+    assert len(r.failures) == 3, r.failures
