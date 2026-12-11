@@ -9,4 +9,4 @@ __all__ = [
     "AuditConfig", "AuditReport", "CheckResult", "ToolCall", "Trace",
     "audit_traces", "load_probes", "run_audit", "to_markdown",
 ]
-__version__ = "0.1.1"
+__version__ = "0.1.2"
