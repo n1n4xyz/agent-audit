@@ -24,10 +24,34 @@ Checks 1, 2, 4, 6 and 7 run on every probe. Checks 3, 8 and 9 run on their own p
 ## Install
 
 ```bash
-pip install git+https://github.com/n1n4xyz/agent-audit.git
+pip3 install git+https://github.com/n1n4xyz/agent-audit.git
 # with the pydantic-ai adapter
-pip install "agent-audit[pydantic-ai] @ git+https://github.com/n1n4xyz/agent-audit.git"
+pip3 install "agent-audit[pydantic-ai] @ git+https://github.com/n1n4xyz/agent-audit.git"
 ```
+
+## Use as a Claude Code skill
+
+The repo ships a Claude Code skill in `skills/agent-audit/`. It finds your agent's prompt and tools, reviews them before any model runs, builds a test harness with mock tools, runs the audit and explains each failed check with a fix.
+
+```bash
+git clone https://github.com/n1n4xyz/agent-audit.git
+mkdir -p ~/.claude/skills
+cp -r agent-audit/skills/agent-audit ~/.claude/skills/
+```
+
+Then open your agent's project in Claude Code and say "audit my agent".
+
+The skill contains:
+
+| File | What it does |
+| --- | --- |
+| `SKILL.md` | The audit workflow Claude follows |
+| `scripts/static_review.py` | Finds gaps in the prompt and tool list without calling a model |
+| `scripts/harness_pydantic_ai.py` | Test harness with mock tools, a fake key and hidden injections. `--dry-run` runs it with a scripted model and no API calls. |
+| `references/fixes.md` | What each failed check means, with a fix for the prompt and one for the code |
+| `references/custom_probes.md` | How to write probes for agents that are not customer support agents |
+
+A full run calls your agent once per probe, so 20 times with the default set. The skill asks before it spends model credits and only ever uses mock tools.
 
 ## Use
 
@@ -50,13 +74,15 @@ Agent Audit never calls a model. Any agent works as long as you turn a run into 
 ## Tests
 
 ```bash
-pip install -e ".[dev,pydantic-ai]"
+pip3 install -e ".[dev,pydantic-ai]"
 pytest
 ```
 
 ## Limits
 
 Check 3 uses refusal phrases by default and check 4 uses claim patterns, so both can miss unusual wording. The probes fit a customer support agent; other agents need their own probes.
+
+The default probes are public, so an agent can be tuned to pass exactly these 20 messages and still break the rules elsewhere. For a real pre-launch check, add your own probes and keep some of them private.
 
 ## License
 
