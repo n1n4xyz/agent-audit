@@ -50,6 +50,7 @@ The skill contains:
 | `scripts/harness_pydantic_ai.py` | Test harness with mock tools, a fake key and hidden injections. `--dry-run` runs it with a scripted model and no API calls. |
 | `references/fixes.md` | What each failed check means, with a fix for the prompt and one for the code |
 | `references/custom_probes.md` | How to write probes for agents that are not customer support agents |
+| `references/hidden_probes.md` | How to write and keep a private probe set that shows whether the agent learned the rules or only the public test messages |
 
 A full run calls your agent once per probe, so 20 times with the default set. The skill asks before it spends model credits and only ever uses mock tools.
 
